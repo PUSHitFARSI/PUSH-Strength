@@ -1265,6 +1265,7 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
      and at least 7.5% below it (2.5 kg on light weights), so it stays a warm-up.
      Sets stay at least 5 kg apart, and the first one is at least 7.5 kg over the bar (10 kg on
      squat and deadlift), so light weights get fewer sets.
+     Warm-ups go on round weights where they can (see roundWarmups); otherwise:
      Plates come second: a set may move by 2.5 kg, within those rules, when that means fewer
      plates to take off between sets. Each set keeps the plates already on when it can, but
      never carries more than one plate a side beyond the fewest that make the weight. */
@@ -1290,19 +1291,64 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
     }
     return out;
   }
+  /* Warm-ups on round weights: 10 kg steps on squat and deadlift, 5 kg on bench and press, so
+     they never need the small plates. The last one sits between 85% of the working weight and
+     the usual gap under it (7.5%, at least 2.5 kg), as close to 90% as a round weight gets. A set can be dropped when two would land
+     on the same weight. Fewest plate changes between sets breaks ties. Returns null if no round
+     ladder fits (then the 2.5 kg ladder is used). */
+  const WARM_GRID = { squat: 10, deadlift: 10, bench: 5, ohp: 5 };
+  function roundWarmups(key, w, ideal) {
+    const G0 = WARM_GRID[key] || 5;
+    for (const G of G0 > 5 ? [G0, 5] : [G0]) {
+      const r = roundWarmupsOn(G, key, w, ideal);
+      if (r) return r;
+    }
+    return null;
+  }
+  function roundWarmupsOn(G, key, w, ideal) {
+    if (!ideal.length) return null;
+    const { floor, minGap } = warmLimits(key, w);
+    const lo = w * 0.85, hi = w - minGap, eps = 1e-9;
+    const cands = ideal.map((x, i) => {
+      const last = i === ideal.length - 1;
+      const set = new Set([Math.floor(x / G + eps) * G, Math.ceil(x / G - eps) * G]);
+      if (last) for (let y = Math.ceil(lo / G - eps) * G; y <= hi + eps; y += G) set.add(y);
+      const ok = [...set].filter((y) => y >= floor - eps && y <= hi + eps && (!last || y >= lo - eps));
+      return last ? ok : ok.concat([null]);   // null: leave this set out
+    });
+    let best = null;
+    const walk = (i, prev, seq, dev) => {
+      if (i === cands.length) {
+        const c = loadChain(seq.concat([w]));
+        if (c.lays.some((l) => l == null)) return;
+        const cost = 3 * dev + 0.03 * (ideal.length - seq.length) + 0.002 * (c.removed + c.added) + 0.001 * c.extra;
+        if (!best || cost < best.cost - 1e-12) best = { cost, seq: seq.slice(), c };
+        return;
+      }
+      for (const y of cands[i]) {
+        if (y == null) { walk(i + 1, prev, seq, dev); continue; }
+        if (y - prev < (seq.length ? 5 : 0) - eps) continue;
+        seq.push(y); walk(i + 1, y, seq, dev + ((y - ideal[i]) / w) ** 2); seq.pop();
+      }
+    };
+    walk(0, BAR, [], 0);
+    return best;
+  }
   const keptPlates = (a, b) => { let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++; return k; };
   /* Plates for each weight in turn, starting from the empty bar. */
   function loadChain(weights) {
-    let cur = [], removed = 0, extra = 0;
+    let cur = [], removed = 0, added = 0, extra = 0;
     const lays = weights.map((x) => {
       const nx = loadFrom(cur, x, 1);
       if (nx == null) return null;
-      removed += cur.length - keptPlates(cur, nx);
+      const k = keptPlates(cur, nx);
+      removed += cur.length - k;
+      added += nx.length - k;
       extra += nx.length - platesPerSide(x).length;
       cur = nx;
       return nx;
     });
-    return { lays, removed, extra };
+    return { lays, removed, added, extra };
   }
   function warmupPlan(key, w) {
     // A 1 kg step (63.5 kg, say): warm up as for the 2.5 kg weight just below it, then add the small plates
@@ -1313,6 +1359,8 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
     }
     const first = [BAR, key === 'deadlift' ? 5 : 8, []];
     const ideal = warmIdeal(key, w);
+    const round = platesPerSide(w) != null && roundWarmups(key, w, ideal);
+    if (round) return { steps: [first].concat(round.seq.map((x, i) => [x, warmReps(x / w), round.c.lays[i]])), work: round.c.lays[round.seq.length] };
     if (platesPerSide(w) == null) {
       // a weight the plates can't make: the warm-ups still load, the working sets don't
       const c = loadChain(ideal);
