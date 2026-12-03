@@ -1505,10 +1505,11 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
     } else if (((v === 'miss' || v === 'drop') && missRun >= 2) || (HARD.includes(v) && hardRun >= 3 && missRun >= 1)) {
       down(Math.min(it.w - inc, roundTo(it.w * 0.9, 2.5)),
         missRun >= 2 ? `Missed reps twice in a row at ${kg(it.w)} kg, so 10% lighter and build back up` : `Three hard sessions in a row at ${kg(it.w)} kg with missed reps, so 10% lighter and build back up`, 'reset');
-    } else if ((v === 'miss' || v === 'grind') && bigJump) {
+    } else if (v === 'miss' && bigJump) {
+      // a big jump that missed reps builds back up; one that got every rep, even as a grind, is kept
       const cap = lowestWall(walls.filter((r) => r !== recent[n - 1]));
       const to = Math.min(before.w + inc, cap ? cap.w : Infinity);
-      down(to, `${kg(it.w)} kg was a ${kg(it.w - before.w)} kg jump and ${v === 'miss' ? 'missed reps' : 'a grind'}. Building up from ${kg(to)} instead`, 'back');
+      down(to, `${kg(it.w)} kg was a ${kg(it.w - before.w)} kg jump and missed reps. Building up from ${kg(to)} instead`, 'back');
     } else if (v === 'miss') {
       tag = 'Repeat'; why = 'Missed a rep last time'; move = 'repeat';
     } else if (v === 'short') {
