@@ -204,6 +204,9 @@ p { margin: 0; }
 }
 .notes li { display: grid; grid-template-columns: 14px 1fr; gap: 6px; }
 .notes li::before { content: "→"; font-weight: 800; }
+.coach { margin-top: 12px; }
+.coach-h { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--paper-ink); opacity: 0.75; }
+.coach .notes { margin-top: 6px; padding-top: 8px; }
 .fuel { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--paper-line); }
 .fuel div { display: grid; grid-template-columns: 124px 1fr; gap: 10px; font-size: 13.5px; line-height: 1.35; }
 .fuel b { font-weight: 800; }
@@ -2860,6 +2863,41 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
     if (st) st.textContent = syncStatus();
     return ok;
   }
+  /* ---------- notes from the weekly review ----------
+     The weekly review writes coach.json to the same repo. With sync on, the app fetches it when
+     it opens and shows each note on its card until that session is logged after the review
+     (or until the note's own "until" date). Stored on this phone apart from the log. */
+  const COACH_KEY = 'push-strength-coach';
+  let coach = (() => { try { return JSON.parse(localStorage.getItem(COACH_KEY)) || null; } catch (e) { return null; } })();
+  let coachAt = 0;
+  function setCoach(c) {
+    coach = c;
+    try { if (c) localStorage.setItem(COACH_KEY, JSON.stringify(c)); else localStorage.removeItem(COACH_KEY); } catch (e) { /* ignore */ }
+  }
+  async function fetchCoach() {
+    if (!syncOn() || Date.now() - coachAt < 60000) return;
+    coachAt = Date.now();
+    try {
+      const r = await fetch(`https://api.github.com/repos/${sync.repo}/contents/coach.json`, {
+        headers: { Authorization: `Bearer ${sync.token}`, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' }, cache: 'no-store' });
+      if (r.status === 404) { if (coach) { setCoach(null); render(); } return; }
+      if (!r.ok) return;
+      const c = await r.json();
+      if (!c || !Array.isArray(c.notes)) return;
+      if (JSON.stringify(c) !== JSON.stringify(coach)) { setCoach(c); render(); }
+    } catch (e) { /* offline: keep what we have */ }
+  }
+  function coachFor(kind, type) {
+    if (!coach || !Array.isArray(coach.notes) || !coach.week) return [];
+    const t = T(), since = coach.week;
+    if (PS.diff(since, t) > 10) return [];
+    const lists = { lift: state.lifts, swim: state.swims, ball: state.ball, mornings: state.mornings };
+    return coach.notes.filter((n) => n && n.kind === kind && (!type || !n.type || n.type === type)).filter((n) => {
+      if (n.until) return t <= n.until;
+      return !(lists[kind] || []).some((e) => e.status === 'done' && !e.bonus && e.date > since && (!n.type || e.type === n.type));
+    }).flatMap((n) => (Array.isArray(n.lines) ? n.lines : [])).filter((x) => typeof x === 'string' && x.trim()).slice(0, 6);
+  }
+  const coachHTML = (lines) => (lines.length ? `<div class="coach"><span class="coach-h">From your weekly review</span><ul class="notes">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>` : '');
   function syncStatus() {
     if (!syncOn()) return 'Off. Nothing is sent anywhere.';
     if (syncBusy) return 'Syncing…';
@@ -3434,6 +3472,7 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
         <h3>${sess.name}</h3>
         <div class="rows">${rows}${lightRow}${pullRow}</div>
         ${notes.length ? `<ul class="notes">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+        ${nl.bonus ? '' : coachHTML(coachFor('lift', nl.type))}
         <button class="start-btn" type="button" data-act="start">${ICON.play}<span>${startLabel}</span></button>
         ${wo || nl.bonus ? '' : nl.swapped
           ? '<button class="card-swap" type="button" data-act="unswap">Back to the planned session</button>'
@@ -4282,6 +4321,7 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
           <div class="row"><span class="name">Run</span><span class="val">${fmtKm(rd.km)}<small>km</small></span><span class="meta">${lr ? `Last time ${PS.mmss(lr.run.time)} · ${PS.mmss(PS.runPace(lr))} per km` : 'About 10 minutes'}</span></div>
           <div class="row"><span class="name">Punching bag</span><span class="val">${bagMins()}<small>min</small></span><span class="meta">Wrap your hands. Keep your wrists straight and land on the first two knuckles.</span></div>
         </div>
+        ${bon ? '' : coachHTML(coachFor('mornings'))}
       </article>`;
     const mRate = pctOf(st.month.done, st.month.possible);
     const sub = st.possible
@@ -4750,6 +4790,7 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
           <div class="row"><span class="name">Focus</span><span class="val word">${esc(ft.drill.name)}</span><span class="meta cue">${esc(ft.drill.short)}</span><span class="meta"><button class="link card-link" type="button" data-act="tip" data-tip="${ft.id}">How to do it →</button></span></div>
           ${crawlRowHTML()}
         </div>
+        ${bon ? '' : coachHTML(coachFor('swim'))}
       </article>`;
     const s = swimSeries();
     const best = s.points.length ? statsLine(s).split(' · ').slice(1).join(' · ') : 'Your swims will plot here';
@@ -4951,6 +4992,7 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
           <div><b>30–45 min before</b><span>A banana or a few dates if you need a top-up.</span></div>
           <div><b>All afternoon</b><span>Sip water with electrolytes.</span></div>
         </div>
+        ${bon ? '' : coachHTML(coachFor('ball'))}
       </article>`;
     return `
       <section aria-label="${bon ? 'Bonus game' : 'Next game'}">
@@ -6931,8 +6973,9 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
   /* ---------- boot ---------- */
   $$('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $('#settingsBtn').addEventListener('click', openSettings);
-  // leaving the app: send any change now rather than in 15 seconds
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && syncOn()) syncNow(); else if (syncOn()) syncSoon(3000); });
+  // leaving the app: send any change now rather than in 15 seconds; coming back: fetch review notes
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && syncOn()) syncNow(); else if (syncOn()) { syncSoon(3000); fetchCoach(); } });
+  fetchCoach();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') { audioRelease(); return; }
     mixWithMusic();
