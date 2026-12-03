@@ -44,7 +44,7 @@ A step is 5 kg for squat and deadlift, and 2.5 kg for bench and overhead press. 
 - **Clean**: one step up next time. **Easy**: two steps, unless one of the two sessions before it was hard, or two steps would be more than 8% heavier (a 90 kg deadlift goes up 5 kg, not 10).
 - **Grind** or a missed rep: the same weight next time.
 - The app never goes past a weight you struggled with (missed reps or a grind) until you've done it cleanly. Going up stops at that weight, so you retry it first.
-- If a jump of more than one step ends in missed reps or a grind, the next session goes back to one step above where you jumped from.
+- If a jump of more than one step ends in missed reps, the next session goes back to one step above where you jumped from. A jump where you got every rep, even as a grind, is kept and repeated.
 - Missed reps twice in a row at the same weight, or three hard sessions there with a miss among them: 10% lighter, then back up a step at a time. On deadlift, the first stall cuts to one heavy set instead.
 - Well short of the reps (under 80%): back to your last clean weight.
 - Two weeks or more off: 10% lighter.
