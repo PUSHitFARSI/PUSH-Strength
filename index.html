@@ -2798,6 +2798,74 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    if (typeof syncSoon === 'function') syncSoon();
+  }
+
+  /* ---------- sync to your own private GitHub repo (optional) ----------
+     When set up in Settings, the log is copied to push-log.json in that repo a little after each
+     change, so a weekly review can read it. The access key stays on this phone, in its own
+     storage, and is never part of a backup. Nothing is sent when sync is off. */
+  const SYNC_KEY = 'push-strength-sync';
+  const SYNC_FILE = 'push-log.json';
+  let sync = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; } })();
+  let syncTimer = null, syncBusy = false;
+  const syncOn = () => !!(sync.repo && sync.token);
+  function saveSync() { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); } catch (e) { /* ignore */ } }
+  function syncSoon(ms) {
+    if (!syncOn()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => syncNow(), ms == null ? 15000 : ms);
+  }
+  const strHash = (str) => { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return `${(h >>> 0).toString(36)}.${str.length}`; };
+  const b64 = (str) => {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+  function syncErr(status) {
+    if (status === 401) return 'GitHub refused the key. Check it, or make a new one.';
+    if (status === 403) return 'The key can\'t write to that repo. Give it Contents: Read and write.';
+    if (status === 404) return 'Can\'t find that repo with this key. Check the name and the key\'s repo access.';
+    if (status === 'net') return 'No connection. It will try again.';
+    return `Sync failed (${status}). It will try again.`;
+  }
+  async function syncNow(force) {
+    if (!syncOn() || syncBusy) return sync.err ? false : true;
+    const body = JSON.stringify(state, null, 1) + '\n';
+    const h = strHash(body + sync.repo);
+    if (!force && h === sync.hash) return true;
+    syncBusy = true;
+    const url = `https://api.github.com/repos/${sync.repo}/contents/${SYNC_FILE}`;
+    const hd = { Authorization: `Bearer ${sync.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    let ok = false;
+    try {
+      for (let attempt = 0; attempt < 2 && !ok; attempt++) {
+        let sha;
+        const g = await fetch(url, { headers: hd, cache: 'no-store' });
+        if (g.ok) sha = (await g.json()).sha;
+        else if (g.status !== 404) throw g.status;
+        const p = await fetch(url, { method: 'PUT', headers: hd, body: JSON.stringify({ message: `Log ${T()}`, content: b64(body), sha }) });
+        if (p.ok) ok = true;
+        else if (!(p.status === 409 || p.status === 422) || attempt) throw p.status;   // someone else wrote: fetch again once
+      }
+      sync.last = new Date().toISOString(); sync.hash = h; sync.err = '';
+    } catch (e) {
+      sync.err = syncErr(typeof e === 'number' ? e : 'net');
+      if (typeof e !== 'number' || e >= 500) syncSoon(5 * 60000);
+    }
+    syncBusy = false;
+    saveSync();
+    const st = document.getElementById('syncMsg');
+    if (st) st.textContent = syncStatus();
+    return ok;
+  }
+  function syncStatus() {
+    if (!syncOn()) return 'Off. Nothing is sent anywhere.';
+    if (syncBusy) return 'Syncing…';
+    if (sync.err) return sync.err;
+    if (sync.last) { const d = new Date(sync.last); return `Synced ${PS.dayDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)} at ${d.toTimeString().slice(0, 5)}.`; }
+    return 'Set up. Syncs a little after your next change.';
   }
 
   let state = load();
@@ -6692,9 +6760,16 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
         <p class="small muted" id="backupMsg" role="status"></p>
       </div>
       <div class="block">
+        <div class="field"><span class="lbl">Weekly review sync</span><p class="muted small">Copies your log to <b>push-log.json</b> in your own private GitHub repo a little after each change, so the weekly review can read it. The key stays on this phone and is never part of a backup.</p></div>
+        <div class="field"><label class="lbl" for="syncRepo">Repo</label><input class="inp" id="syncRepo" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="PUSHitFARSI/push-log" value="${esc(sync.repo || '')}"></div>
+        <div class="field"><label class="lbl" for="syncKey">Access key</label><input class="inp" id="syncKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${sync.token ? 'Saved. Paste a new one to replace it' : 'github_pat_…'}"></div>
+        <div class="acts" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn line" type="button" data-sync>${syncOn() ? 'Sync now' : 'Save and sync'}</button>${syncOn() ? '<button class="btn line" type="button" data-sync-off>Turn off</button>' : ''}</div>
+        <p class="small muted" id="syncMsg" role="status">${esc(syncStatus())}</p>
+      </div>
+      <div class="block">
         <button class="btn danger" type="button" data-reset>Reset to the history from our chat</button>
       </div>
-      <div class="about"><img src="${$('.emblem').getAttribute('src')}" alt=""><p>PUSH Strength keeps everything on this device. Nothing is sent anywhere.</p></div>`;
+      <div class="about"><img src="${$('.emblem').getAttribute('src')}" alt=""><p>${syncOn() ? 'PUSH Strength keeps everything on this device, and sends a copy of your log only to your own GitHub repo.' : 'PUSH Strength keeps everything on this device. Nothing is sent anywhere.'}</p></div>`;
     openSheet({
       title: 'Settings',
       closeLabel: 'Done',
@@ -6798,6 +6873,26 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
             if (navigator.clipboard && navigator.clipboard.writeText) {
               navigator.clipboard.writeText(text).then(() => { msg.textContent = 'Backup copied. Paste it into Notes to keep it.'; }, fallback);
             } else fallback();
+          } else if (b.hasAttribute('data-sync')) {
+            const msg = $('#syncMsg', el);
+            const repo = $('#syncRepo', el).value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$|\/$/g, '');
+            const key = $('#syncKey', el).value.trim();
+            if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { msg.textContent = 'Write the repo as owner/name, like PUSHitFARSI/push-log.'; $('#syncRepo', el).focus(); return; }
+            if (!key && !sync.token) { msg.textContent = 'Paste the access key first.'; $('#syncKey', el).focus(); return; }
+            if (key && !/^(github_pat_|ghp_)\w{20,}$/.test(key)) { msg.textContent = 'That doesn\'t look like a GitHub key. It starts with github_pat_.'; $('#syncKey', el).focus(); return; }
+            const was = syncOn();
+            sync.repo = repo; if (key) sync.token = key; sync.err = ''; saveSync();
+            $('#syncKey', el).value = '';
+            msg.textContent = 'Syncing…';
+            syncNow(true).then((ok) => {
+              msg.textContent = syncStatus();
+              if (ok && !was) refresh();
+            });
+          } else if (b.hasAttribute('data-sync-off')) {
+            clearTimeout(syncTimer);
+            sync = {}; saveSync();
+            refresh();
+            const m = $('#syncMsg', el); if (m) m.textContent = 'Sync is off and the key is removed from this phone.';
           } else if (b.hasAttribute('data-restore')) {
             const box = $('#backupBox', el);
             const msg = $('#backupMsg', el);
@@ -6836,6 +6931,8 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
   /* ---------- boot ---------- */
   $$('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $('#settingsBtn').addEventListener('click', openSettings);
+  // leaving the app: send any change now rather than in 15 seconds
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && syncOn()) syncNow(); else if (syncOn()) syncSoon(3000); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') { audioRelease(); return; }
     mixWithMusic();
