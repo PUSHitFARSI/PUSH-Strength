@@ -547,6 +547,22 @@ body.has-mini .toast:not(.top) { bottom: calc(var(--tab-h) + env(safe-area-inset
 }
 .bag-btn small { font-size: 13px; font-weight: 600; color: var(--ink-3); margin-left: 2px; }
 .bag-btn:active { background: var(--raised); }
+.box-stage { border-top: 1px solid var(--line); padding: 4px 0; }
+.box-stage summary { display: flex; align-items: baseline; gap: 10px; padding: 12px 0; cursor: pointer; list-style: none; }
+.box-stage summary::-webkit-details-marker { display: none; }
+.bs-n { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.bs-t { flex: 1; font-size: 17px; font-weight: 800; }
+.bs-c { font-size: 14px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.box-goals { list-style: none; margin: 0; padding: 0 0 12px; display: grid; gap: 6px; }
+.box-goal { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; padding: 10px 4px; border-radius: 12px; }
+.box-goal:active { background: var(--raised); }
+.bg-box { flex: none; width: 24px; height: 24px; margin-top: 1px; border-radius: 7px; border: 2px solid var(--line-2); display: grid; place-items: center; color: var(--bg); }
+.box-goal.on .bg-box { background: var(--ink); border-color: var(--ink); }
+.bg-txt { display: grid; gap: 3px; min-width: 0; }
+.bg-txt b { font-size: 15.5px; }
+.bg-txt span { font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
+.bg-txt small { font-size: 12px; color: var(--ink-3); }
+.box-goal.on .bg-txt b { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--ink-2); }
 .what .t .tag {
   display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 99px; border: 1px solid var(--ink-3);
   font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; vertical-align: 2px; color: var(--ink-2);
@@ -2724,6 +2740,8 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
     sound: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
     down: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
     lock: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>',
+    target: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/></svg>',
+    tick: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     up: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
     timer: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18.5 6.5l1.5-1.5"/></svg>',
     mute: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>',
@@ -2780,6 +2798,7 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
     s.swims = Array.isArray(s.swims) ? s.swims : [];
     s.ball = Array.isArray(s.ball) ? s.ball : [];
     s.mornings = Array.isArray(s.mornings) ? s.mornings : [];
+    if (!s.boxing || typeof s.boxing !== 'object' || !s.boxing.done || typeof s.boxing.done !== 'object') s.boxing = { done: {} };
     // Goal days are Sunday to Thursday (work days). Earlier versions defaulted to Monday to Friday.
     if (!s.settings.mDaysSet) {
       const md = s.settings.morningDays;
@@ -4307,6 +4326,89 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
     return `<div class="hm${big ? ' big' : ''}${fit ? ' fit' : ''}" style="--cols:${cols.length}" aria-hidden="true">${labels}${cells}</div>`;
   }
 
+
+  /* ---------- boxing goals: stages to tick off, from the basics ----------
+     For solo bag work in gloves. Each goal says what "done" looks like. The first goal not yet
+     ticked is the focus shown on the bag timer. Ticks are saved with the date (state.boxing). */
+  const BOX_STAGES = [
+    { name: 'Foundations', goals: [
+      { id: 'stance', t: 'Stance', d: 'Lead foot forward, feet shoulder-width, rear heel up, chin down, gloves at your cheeks, elbows in. Hold it a full minute in a mirror without your hands drifting.' },
+      { id: 'wraps', t: 'Wraps every time', d: 'Hand wraps on under your gloves for every session for a week. They hold the wrist and knuckles together.' },
+      { id: 'jab', t: 'Jab', d: 'Straight out from the chin and straight back, 50 in a row without the rear glove leaving your face.' },
+      { id: 'cross', t: 'Cross', d: 'Turn the rear heel out and rotate the hip, 50 in a row, back to guard every time.' },
+      { id: 'breath', t: 'Breathe out on every punch', d: 'A short sharp "tss" with each punch for a whole session, so you never hold your breath.' },
+      { id: 'feet', t: 'Footwork', d: 'Step forward, back, left and right for a minute without crossing your feet or losing your stance.' },
+      { id: 'guard5', t: 'Guard for 5 minutes', d: 'A whole 5-minute session with your gloves back at your face after every punch.' }
+    ] },
+    { name: 'Combinations', goals: [
+      { id: 'onetwo', t: 'Fast 1-2', d: 'Jab-cross 20 times, quick and snappy, still balanced at the end of each.' },
+      { id: 'hook', t: 'Lead hook', d: 'Elbow at shoulder height, pivot on the lead foot, 30 clean ones that turn your hips.' },
+      { id: 'upper', t: 'Uppercuts', d: 'Rear and lead: bend the knees and drive up from the legs, 30 each.' },
+      { id: 'combos', t: 'Combos that flow', d: '1-2-3, 1-1-2, 2-3-2 and 1-2-3-2, ten times each without stopping between punches.' },
+      { id: 'move', t: 'Move after every combo', d: 'Step out or pivot off after each combination for a whole session. Never stand still in front of the bag.' },
+      { id: 'defence', t: 'Defence in the air', d: 'Slip left, slip right and roll under, 20 each, between your combinations.' },
+      { id: 'rounds2', t: 'Two rounds', d: 'Two 3-minute rounds with a minute of rest, hands still up in the last 30 seconds.' }
+    ] },
+    { name: 'Power and pace', goals: [
+      { id: 'body', t: 'Body shots', d: 'Hooks and uppercuts to the bottom of the bag, 30 each, with the other glove at your chin.' },
+      { id: 'doubles', t: 'Doubles', d: 'Double jab and double lead hook, 20 each, the second as sharp as the first.' },
+      { id: 'feint', t: 'Feints', d: 'Feint the jab, throw the cross: 20 feints that would fool someone.' },
+      { id: 'counter', t: 'Counters in the air', d: 'Slip then cross, roll then hook, 20 each.' },
+      { id: 'bursts', t: 'Bursts', d: 'At every minute beep, 10 seconds all-out, for a whole 5 minutes, with your form still clean.' },
+      { id: 'rounds3', t: 'Three rounds', d: 'Three 3-minute rounds with a minute of rest.' },
+      { id: 'film', t: 'Film a round', d: 'Record one round and check: gloves back, chin down, feet under you. Pick one thing and fix it.' }
+    ] },
+    { name: 'Fight shape', goals: [
+      { id: 'rounds5', t: 'Five rounds', d: 'Five 3-minute rounds, the last one as sharp as the first.' },
+      { id: 'shadow', t: 'A round of shadowboxing', d: 'Three minutes with no bag: feet, defence and combinations, as if someone were in front of you.' },
+      { id: 'angles', t: 'Angles', d: 'Pivot off to the side and jab from the new angle, 20 times each way.' },
+      { id: 'ten', t: 'Ten minutes', d: 'Ten minutes on the bag in one go, keeping your guard and footwork.' },
+      { id: 'coach', t: 'A session with a coach', d: 'One class or session with a coach for pad work and feedback on what you can\'t see yourself.' }
+    ] }
+  ];
+  const boxDone = (id) => !!(state.boxing && state.boxing.done[id]);
+  /* The stage you're on (the first not finished) and its next goal. */
+  function boxNow() {
+    for (let i = 0; i < BOX_STAGES.length; i++) {
+      const g = BOX_STAGES[i].goals.find((x) => !boxDone(x.id));
+      if (g) return { i, stage: BOX_STAGES[i], goal: g, done: BOX_STAGES[i].goals.filter((x) => boxDone(x.id)).length };
+    }
+    return null;
+  }
+  function boxSheetBody() {
+    const now = boxNow();
+    return `<p class="muted small" style="margin-bottom:12px">Work through them in order on your bag mornings. Tick a goal when you can do what it says. ${now ? `The next one (${esc(now.goal.t)}) is your focus on the bag timer.` : 'All done. Keep them sharp, and keep going to a coach.'}</p>` +
+      BOX_STAGES.map((st, i) => {
+        const n = st.goals.filter((g) => boxDone(g.id)).length, open = now ? now.i === i : i === BOX_STAGES.length - 1;
+        return `<details class="box-stage"${open ? ' open' : ''}><summary><span class="bs-n">Stage ${i + 1}</span><span class="bs-t">${esc(st.name)}</span><span class="bs-c">${n}/${st.goals.length}</span></summary>
+          <ul class="box-goals">${st.goals.map((g) => {
+            const on = boxDone(g.id);
+            return `<li><button class="box-goal${on ? ' on' : ''}" type="button" data-goal="${g.id}" aria-pressed="${on}"><span class="bg-box">${on ? ICON.tick : ''}</span><span class="bg-txt"><b>${esc(g.t)}</b><span>${esc(g.d)}</span>${on ? `<small>Ticked ${esc(PS.dayDate(state.boxing.done[g.id]))}</small>` : ''}</span></button></li>`;
+          }).join('')}</ul></details>`;
+      }).join('');
+  }
+  function openBoxGoals() {
+    openSheet({
+      title: 'Boxing goals', closeLabel: 'Done', body: boxSheetBody(),
+      mount: (sh) => {
+        sh.addEventListener('click', (e) => {
+          const b = e.target.closest('[data-goal]');
+          if (!b) return;
+          const id = b.dataset.goal;
+          if (boxDone(id)) delete state.boxing.done[id]; else state.boxing.done[id] = T();
+          save();
+          const body = $('.sheet-body', sh), top = body.scrollTop;
+          body.innerHTML = boxSheetBody();
+          body.scrollTop = top;
+          const nb = $(`[data-goal="${id}"]`, body); if (nb) nb.focus({ preventScroll: true });
+          const g = BOX_STAGES.flatMap((x) => x.goals).find((x) => x.id === id);
+          announce(`${g.t} ${boxDone(id) ? 'ticked' : 'unticked'}.`);
+          render();
+        });
+      }
+    });
+  }
+
   function viewMornings(t) {
     const rd = runDefaults();
     const runs = PS.morningRuns(state);
@@ -4334,6 +4436,7 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
         <div class="swipe">${trackHTML('Done', bon ? 'Not today' : 'Skip')}${card}</div>
         ${actionsHTML('Done', bon ? 'Not today' : 'Skip')}
         <button class="bag-btn" type="button" data-act="bag">${ICON.timer}Bag timer<small>${bagMins()} min</small></button>
+        ${(() => { const b = boxNow(); return `<button class="bag-btn" type="button" data-act="boxgoals">${ICON.target}Boxing goals<small>${b ? `Stage ${b.i + 1} · ${b.done}/${b.stage.goals.length}` : 'All done'}</small></button>`; })()}
         ${bonusBtnHTML('mornings', t)}
       </section>
       <section aria-label="Mornings at a glance">
@@ -5239,6 +5342,7 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
     else if (act === 'wk-log') HANDLERS[b.dataset.tab].done();
     else if (act === 'wk-past') openPastWeeks();
     else if (act === 'bag') openBag();
+    else if (act === 'boxgoals') openBoxGoals();
     else if (act === 'more-lifts') { showAllLifts = !showAllLifts; render(); }
     else if (act === 'more-swims') { showAllSwims = !showAllSwims; render(); }
     else if (act === 'edit-lift') editLift(b.dataset.id);
@@ -5863,7 +5967,9 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
             <p class="wo-next">${bag.done ? `That's ${bagMinsTxt(bag.total)} on the bag.` : state.settings.sound ? 'A beep each minute, three at the end.' : 'Sound is off. Tap the speaker for beeps.'}</p>
             <button class="wo-go" type="button" data-bt="${bag.done && canLog ? 'log' : 'go'}">${go}</button>
             ${links.length ? `<div class="wo-links">${links.join('')}</div>` : ''}
-            <p class="bag-tip">Wrap your hands. Keep your wrists straight and land on the first two knuckles.</p>
+            ${(() => { const b = boxNow(); return b
+              ? `<p class="bag-tip"><b>Focus: ${esc(b.goal.t)}.</b> ${esc(b.goal.d)}${bag.done ? ` <button class="link" type="button" data-bt="tickgoal">Got it? Tick it off</button>` : ''}</p>`
+              : '<p class="bag-tip">Wrap your hands. Keep your wrists straight and land on the first two knuckles.</p>'; })()}
           </div>
         </div>
       </div>`;
@@ -5903,6 +6009,11 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
     const a = b.dataset.bt;
     if (a === 'close') { closeBag(); return; }
     if (a === 'lock') { openLock('bag'); return; }
+    if (a === 'tickgoal') {
+      const b = boxNow();
+      if (b) { state.boxing.done[b.goal.id] = T(); save(); bagSay(`${b.goal.t} ticked off.`); renderBag(); render(); }
+      return;
+    }
     if (a === 'log') { closeBag(); HANDLERS.mornings.done(); return; }
     if (a === 'sound') { state.settings.sound = !state.settings.sound; save(); audioUnlock(); if (state.settings.sound) beep(880, 0.12, 0.25); renderBag(); return; }
     if (a === 'go' || a === 'again') {
