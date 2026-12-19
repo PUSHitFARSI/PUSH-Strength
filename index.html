@@ -2798,6 +2798,17 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
     s.swims = Array.isArray(s.swims) ? s.swims : [];
     s.ball = Array.isArray(s.ball) ? s.ball : [];
     s.mornings = Array.isArray(s.mornings) ? s.mornings : [];
+    /* Once: cramps logged before Glutes was a choice were really in the glutes. "Hamstrings" becomes
+       glutes, and so does "Other" when the note says glutes. */
+    if (!s.settings.crampFix) {
+      s.ball.forEach((e) => {
+        const d = e && e.d;
+        if (!d || !Array.isArray(d.crampAt)) return;
+        const glutNote = /glut/i.test(d.note || '');
+        d.crampAt = [...new Set(d.crampAt.map((c) => (c === 'hamstrings' || (c === 'other' && glutNote) ? 'glutes' : c)))];
+      });
+      s.settings.crampFix = true;
+    }
     if (!s.boxing || typeof s.boxing !== 'object' || !s.boxing.done || typeof s.boxing.done !== 'object') s.boxing = { done: {} };
     // Goal days are Sunday to Thursday (work days). Earlier versions defaulted to Monday to Friday.
     if (!s.settings.mDaysSet) {
@@ -5122,7 +5133,7 @@ body.has-mini main { padding-bottom: calc(var(--tab-h) + 36px + 70px); }
   const MEAL_WHEN = [['<1', 'Under 1 h'], ['1-2', '1–2 h'], ['2-3', '2–3 h'], ['3+', '3 h+']];
   const MEAL_SIZE = [['light', 'Light'], ['normal', 'Normal'], ['big', 'Big']];
   const EXTRAS = [['electrolytes', 'Electrolytes'], ['banana', 'Banana'], ['dates', 'Dates'], ['water', 'Water'], ['sports', 'Sports drink'], ['coffee', 'Coffee']];
-  const CRAMP_AT = [['calves', 'Calves'], ['hamstrings', 'Hamstrings'], ['quads', 'Quads'], ['feet', 'Feet'], ['other', 'Other']];
+  const CRAMP_AT = [['glutes', 'Glutes'], ['hamstrings', 'Hamstrings'], ['calves', 'Calves'], ['quads', 'Quads'], ['feet', 'Feet'], ['other', 'Other']];
   const word = (list, v) => { const x = list.find((y) => y[0] === v); return x ? x[1] : ''; };
 
   /* One line about a game, e.g. "Tired easily · Cramp (calves) · Ate 1–2 h before, big". */
