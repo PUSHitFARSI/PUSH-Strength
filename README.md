@@ -32,7 +32,7 @@ It works offline after the first open.
 - **Mornings**: swipe right after your 5:30 session, check the run distance and time (filled in from last time) and whether you did the punching bag, then tap **Save morning**. Swipe left to skip. **Bag timer** under the card is there if you want it: a full-screen countdown for the punching bag, 5 minutes to start with. Tap **Start**, and it beeps once a minute and three times when time's up (with the ringer on), keeping the screen on while it runs. **−1 min** and **+1 min** change the length, and the app remembers it for next time. When it's done, tap **Log this morning** to go straight to logging. Your days off (Friday and Saturday) don't break your streak. Tap a day in the calendar to log or edit it. Tap the grid to see every week and month, and the run chart to see every run.
 - **Front crawl**: on the Swim tab, a step-by-step plan from 8 × 25 m with rest up to 400 m without stopping. The crawl set shows on the swim card. When you log a swim, add how many you did, the longest you swam without stopping and how it felt. Finish them all and it felt OK and the next swim moves up a step. Tips under **Getting past 25 m** cover breathing out, slowing down, breathing every 2 strokes, turning your head and kicking less. For a crawl-only swim, set the breaststroke distance to 0.
 - **Swim**: swipe right after a swim and enter distance and time. Change your goal under **Goal**. **Level** compares your 1 km time with other swimmers (from swimminglevel.com, adjusted for breaststroke). Under **Technique**, tap any step or tip for the details, common mistakes and a drill. Tap **Make it my next swim's focus** to put that drill on your next swim card.
-- **Basketball**: swipe right after a game, then note how it went (energy, cramp, reflux) and what you ate: when, how much, what, and electrolytes, banana and so on. Everything is optional. **Patterns** compares games with and without each habit once you have 3 games with details. Tap a game or a day in the calendar to edit or delete it.
+- **Basketball**: swipe right after a game, then note how it went (energy, cramp, reflux) and what you ate: when, how much, what, and electrolytes, banana and so on. **Salty food or electrolytes** asks when you had them (before the game, only during, or none), since that may matter for cramps. Older games are filled in from their notes where the note says so. Everything is optional. **Patterns** compares games with and without each habit once you have 3 games with details. Tap a game or a day in the calendar to edit or delete it.
 - **Settings** (gear icon): set your body weight and age for the levels, change lift, morning, swim and game days, turn front crawl practice on or off, set rest times, turn the beep on or off, copy a backup, or restore one.
 
 ## How the weights move
@@ -41,11 +41,16 @@ A step is 5 kg for squat and deadlift, and 2.5 kg for bench and overhead press. 
 
 **Your plates.** Settings lists the pairs of each plate size you own (20, 15, two of 10, two of 5, 2.5 and 1.25 to start, which make up to 157.5 kg). Every warm-up and working set is loaded from those, with the fewest plates and as few changes between sets as it can.
 
+**Bench and overhead press: reps first.** Start at 3 × 5 and add a rep to every set each time it goes clean, or two when it was easy. Once 3 × 8 is clean, add 2.5 kg and start again at 3 × 5. A grind or a missed goal repeats the same weight and reps. Any set under 5 two sessions in a row takes 2.5 kg off. After two weeks or more off, it's 10% lighter, and one good session brings the old weight back. The card, the workout and the chart show the reps you're aiming for. Turn it off under Settings → Reps first on bench and press, and both lifts follow the rules below instead.
+
+**Squat and deadlift** (and bench and press with Reps first off):
+
 - **Clean**: one step up next time. **Easy**: two steps, unless one of the two sessions before it was hard, or two steps would be more than 8% heavier (a 90 kg deadlift goes up 5 kg, not 10).
 - **Grind** or a missed rep: the same weight next time.
 - The app never goes past a weight you struggled with (missed reps or a grind) until you've done it cleanly. Going up stops at that weight, so you retry it first.
 - If a jump of more than one step ends in missed reps, the next session goes back to one step above where you jumped from. A jump where you got every rep, even as a grind, is kept and repeated.
 - Missed reps twice in a row at the same weight, or three hard sessions there with a miss among them: 10% lighter, then back up a step at a time. On deadlift, the first stall cuts to one heavy set instead.
+- After a step up on squat or deadlift that ended in missed reps, the next steps are 2.5 kg instead of 5 kg, until that miss is more than 8 sessions back.
 - Well short of the reps (under 80%): back to your last clean weight.
 - Two weeks or more off: 10% lighter.
 
@@ -57,7 +62,9 @@ A step is 5 kg for squat and deadlift, and 2.5 kg for bench and overhead press. 
 
 **Low-energy day.** Under-fuelled, short on sleep, off day? Turn on **Low-energy day** on the finish screen (or in the log sheet, also for past sessions). Missed reps, a grind or stopping early that day don't count, so next time picks up from the session before. A lift that went well still counts and moves you up as usual. Pull-ups count only if they weren't worse than the time before.
 
-**Light bench.** Deadlift & Press day ends with a light bench after overhead press: one set with the empty bar, then 3 × 8, for a second dose of bench practice each week. It starts at 80% of your bench. Stop each set with about 2 reps left. It goes up a step when all 24 reps felt easy, or after two clean sessions at that weight, and never goes above 85% of your bench. It's logged separately, so it never changes Monday's weights. Turn it off in Settings. It's optional: tap **Skip light bench** when you get to it in the workout and it's left out of that session.
+**Light bench.** Deadlift & Press day ends with a light bench after overhead press: one set with the empty bar, then 3 × 8, for a second dose of bench practice each week. It starts at 80% of your bench. Stop each set with about 2 reps left. It goes up a step when all 24 reps felt easy, or after two clean sessions at that weight, and never goes above 85% of your bench. If your bench drops, it stays where it is unless it would be over 90%. It's logged separately, so it never changes Monday's weights. Turn it off in Settings. It's optional: tap **Skip light bench** when you get to it in the workout and it's left out of that session.
+
+**Light press and dips.** Squat & Bench day has the same idea for pressing: after bench, a light press (3 × 8 at about 80% of your overhead press, up 2.5 kg once it feels easy, never above 85%), then 2 sets of dips or push-ups. Stop every set with about 2 reps left. Both are logged on their own and never change the heavy weights. Skip either one in the workout, or turn both off in Settings. If you wrote them in a session's note before (like "LP 35: 8,8,8. Dips 10,8"), the app reads them from there once.
 
 ## Your data
 
